@@ -1,3 +1,9 @@
+# 1.0.19
+
+- Added rename deepseek `1214` and `0910` to DeepSeek v4.1 Flash
+- Added rename GLM 5.3 (+ flash) models
+- Removed `vibe/` prefix in models from `opencode-with-vibe` plugin
+
 # 1.0.18
 
 - Added `neosmith.intelligent-pro` to `REWRITTEN_MODELS` list (ex `STEALTH_MODELS`)

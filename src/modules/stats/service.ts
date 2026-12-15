@@ -17,6 +17,7 @@ const snapshot = () => import("@opencode-ai/models/snapshot");
 const MODEL_NAME_OVERRIDE = {
   "muse-spark-1.3-contributor-free": "muse-spark-1.3",
   "deepseek-flash": "deepseek-v4.1-flash",
+  "mistral-large-4-0": "mistral-large-4",
 } as const;
 
 const REWRITTEN_MODELS = {
@@ -55,8 +56,12 @@ export abstract class LLMModelsService {
       modelId = MODEL_NAME_OVERRIDE[modelId as keyof typeof MODEL_NAME_OVERRIDE];
     }
 
-    if (/deepseek-v4(\.|-)1(f|-flash)-((\d+)?1017)/.exec(modelId)?.length) {
+    if (/deepseek-v4(\.|-)1(f|-flash)-((\d+)?(1017|1214|0910))/.exec(modelId)?.length) {
       modelId = "deepseek-v4.1-flash";
+    }
+
+    if (/glm-5(\.|-)3(-flash)?/.exec(modelId)?.length) {
+      modelId = `glm-5.3${modelId.includes("-flash") ? "-flash" : ""}`;
     }
 
     if (modelId.includes("/")) {
@@ -204,9 +209,13 @@ export abstract class StatsService {
         const merged = new Map<string, MergedTopModel>();
 
         for (const mod of mostUsedModels) {
-          const model = LLMModelsService.findModelById(mod.model, models);
+          let cleanedModel = mod.model;
+          if (mod.model.startsWith("vibe/")) {
+            cleanedModel = mod.model.replace("vibe/", "");
+          }
+          const model = LLMModelsService.findModelById(cleanedModel, models);
           const providerId = (
-            model?.id ?? (mod.model.includes("/") ? mod.model : undefined)
+            model?.id ?? (cleanedModel.includes("/") ? cleanedModel : undefined)
           )?.split("/")[0];
           const provider = providerId ? providers[providerId] : undefined;
           let providerName = provider?.name ?? providerId ?? mod.modelProvider ?? "Unknown";
@@ -259,13 +268,11 @@ export abstract class StatsService {
         return [...merged.values()]
           .sort((a, b) => b.total.all - a.total.all)
           .slice(0, 10)
-          .map(
-            ({ total, month, ...rest }): TopModel => ({
-              ...rest,
-              totalTokens: formatTokens(total),
-              monthTokens: formatTokens(month),
-            }),
-          );
+          .map(({ total, month, ...rest }): TopModel => ({
+            ...rest,
+            totalTokens: formatTokens(total),
+            monthTokens: formatTokens(month),
+          }));
       },
       MODELS_CACHE_TTL,
     );
